@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+    <title>Probably Stolen</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+    <link rel="preconnect" href="https://raw.githack.com" crossorigin>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #0b0c10;
+        color: #f4f4f5;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      #unity-container {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000;
+      }
+      #unity-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: none;
+      }
+      #unity-loading-bar {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: #0b0c10;
+        z-index: 50;
+        padding: 20px;
+      }
+      #unity-title {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        text-align: center;
+      }
+      #unity-stage-label {
+        font-size: 13px;
+        color: #93c5fd;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        text-align: center;
+      }
+      #unity-progress-bar-empty {
+        width: min(440px, 86vw);
+        height: 14px;
+        background: #1e222d;
+        border-radius: 999px;
+        overflow: hidden;
+        border: 1px solid #333a4d;
+      }
+      #unity-progress-bar-full {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #2563eb, #38bdf8);
+        transition: width 0.12s linear;
+      }
+      #unity-metrics {
+        width: min(440px, 86vw);
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #e4e4e7;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      #unity-file-detail {
+        width: min(440px, 86vw);
+        font-size: 12px;
+        color: #a1a1aa;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #unity-credit, #unity-start-credit {
+        font-size: 13px;
+        color: #a1a1aa;
+        text-align: center;
+      }
+      #unity-credit a, #unity-start-credit a {
+        color: #60a5fa;
+        text-decoration: none;
+      }
+      #unity-start {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: rgba(11, 12, 16, 0.92);
+        z-index: 60;
+      }
+      #unity-start[hidden] {
+        display: none;
+      }
+      #unity-start-button {
+        padding: 14px 32px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #fff;
+        background: #2563eb;
+        border: 1px solid #60a5fa;
+        border-radius: 10px;
+        cursor: pointer;
+        letter-spacing: 0.4px;
+      }
+      #unity-start-button:hover {
+        background: #3b82f6;
+      }
+      #unity-warning {
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: min(640px, 92vw);
+        z-index: 100;
+        font-size: 13px;
+        text-align: center;
+      }
+      #ab-cloak-btn {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        z-index: 200;
+        background: rgba(18, 18, 22, 0.9);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        cursor: pointer;
+        opacity: 0.72;
+      }
+      #ab-cloak-btn:hover {
+        opacity: 1;
+        background: #fff;
+        color: #111;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="ab-cloak-btn" type="button" onclick="openInAboutBlank()">about:blank</button>
+
+    <div id="unity-container">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-title">Probably Stolen</div>
+        <div id="unity-stage-label">Preparing mirrors &amp; chunks...</div>
+        <div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div>
+        <div id="unity-metrics">
+          <span id="unity-mb-text">0.00 MB loaded</span>
+          <span id="unity-pct-text">0%</span>
+        </div>
+        <div id="unity-file-detail">Waiting for Build assets</div>
+        <div id="unity-credit">Port by Larpman · <a href="https://wasm.rip" target="_blank" rel="noopener">wasm.rip</a></div>
+      </div>
+      <div id="unity-start" hidden>
+        <button id="unity-start-button" type="button">Click to start</button>
+        <div id="unity-start-credit">Port by Larpman · <a href="https://wasm.rip" target="_blank" rel="noopener">wasm.rip</a></div>
+      </div>
+      <div id="unity-warning"></div>
+    </div>
+
+    <script>
+      function openInAboutBlank() {
+        var win = window.open("about:blank", "_blank");
+        if (!win || win.closed) return;
+        var clone = document.documentElement.cloneNode(true);
+        var btn = clone.querySelector("#ab-cloak-btn");
+        if (btn) btn.remove();
+        win.document.open();
+        win.document.write("<!DOCTYPE html>\n" + clone.outerHTML);
+        win.document.close();
+      }
+
+      (function () {
+        var MIRRORS = [
+          { name: "jsDelivr", base: "https://cdn.jsdelivr.net/gh/AlexBoops/Probably-Stolen-Port@main/" },
+          { name: "GitHubRaw", base: "https://raw.githubusercontent.com/AlexBoops/Probably-Stolen-Port/main/" },
+          { name: "GitHack", base: "https://raw.githack.com/AlexBoops/Probably-Stolen-Port/main/" }
+        ];
+        window.__PS_MIRRORS = MIRRORS.map(function (m) { return m.base; });
+
+        var KNOWN_PART_COUNTS = {
+          "Build/WebGLBuild.data.unityweb": 12
+        };
+
+        var cooldown = MIRRORS.map(function () { return 0; });
+        var failures = MIRRORS.map(function () { return 0; });
+
+        function orderedMirrors() {
+          var now = Date.now();
+          return MIRRORS.map(function (_, i) { return i; }).sort(function (a, b) {
+            var ad = cooldown[a] > now ? 1 : 0;
+            var bd = cooldown[b] > now ? 1 : 0;
+            if (ad !== bd) return ad - bd;
+            if (failures[a] !== failures[b]) return failures[a] - failures[b];
+            return a - b;
+          });
+        }
+
+        function markBad(i, status) {
+          failures[i] = Math.min(10, failures[i] + 1);
+          cooldown[i] = Date.now() + ((status === 403 || status === 429) ? 45000 : 12000);
+        }
+
+        function markGood(i) {
+          failures[i] = Math.max(0, failures[i] - 1);
+          cooldown[i] = 0;
+        }
+
+        var progressBarFull = document.querySelector("#unity-progress-bar-full");
+        var stageLabel = document.querySelector("#unity-stage-label");
+        var mbText = document.querySelector("#unity-mb-text");
+        var pctText = document.querySelector("#unity-pct-text");
+        var fileDetail = document.querySelector("#unity-file-detail");
+
+        var tracker = {
+          loadedBytes: 0,
+          knownTotalBytes: 0,
+          unityProgress: 0,
+          completed: false,
+          files: new Map()
+        };
+
+        function formatMB(bytes) {
+          return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+        }
+
+        function renderLoaderUI() {
+          if (tracker.completed) return;
+          var bytePct = tracker.knownTotalBytes > 0
+            ? Math.min(100, (tracker.loadedBytes / tracker.knownTotalBytes) * 100)
+            : 0;
+          var combinedPct = tracker.knownTotalBytes > 0
+            ? Math.min(100, bytePct * 0.85 + tracker.unityProgress * 15)
+            : Math.min(99, tracker.unityProgress * 100);
+
+          if (progressBarFull) progressBarFull.style.width = combinedPct.toFixed(1) + "%";
+          if (pctText) pctText.textContent = Math.round(combinedPct) + "%";
+          if (mbText) {
+            mbText.textContent = tracker.knownTotalBytes > 0
+              ? formatMB(tracker.loadedBytes) + " / " + formatMB(tracker.knownTotalBytes) + " loaded"
+              : formatMB(tracker.loadedBytes) + " loaded";
+          }
+        }
+
+        function recordChunkProgress(key, loaded, total) {
+          var prev = tracker.files.get(key) || { loaded: 0, total: 0 };
+          var delta = Math.max(0, loaded - prev.loaded);
+          tracker.loadedBytes += delta;
+          prev.loaded = Math.max(prev.loaded, loaded);
+
+          if (total && total > 0) {
+            if (prev.total === 0) {
+              tracker.knownTotalBytes += total;
+            } else if (total !== prev.total) {
+              tracker.knownTotalBytes += (total - prev.total);
+            }
+            prev.total = total;
+          }
+          tracker.files.set(key, prev);
+          renderLoaderUI();
+        }
+
+        var stitchedCache = new Map();
+
+        function toRelPath(url) {
+          if (typeof url !== "string" || !url) return null;
+          if (/^(?:blob:|data:|javascript:|mailto:|about:)/i.test(url)) return null;
+          for (var i = 0; i < MIRRORS.length; i++) {
+            if (url.indexOf(MIRRORS[i].base) === 0) return url.slice(MIRRORS[i].base.length);
+          }
+          if (/^https?:\/\//i.test(url)) return null;
+          return url.replace(/^\.\//, "").replace(/^\/+/, "");
+        }
+
+        var nativeFetch = window.fetch.bind(window);
+
+        function fetchWithTimeout(url, init, timeoutMs) {
+          if (typeof AbortController === "undefined") return nativeFetch(url, init);
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+          return nativeFetch(url, Object.assign({}, init || {}, { signal: ctrl.signal }))
+            .finally(function () { clearTimeout(timer); });
+        }
+
+        async function fetchMirrorStream(rel, init, trackKey) {
+          var order = orderedMirrors();
+          var lastErr = null;
+          var timeoutMs = /^StreamingAssets\//i.test(rel) ? 7000 : 20000;
+
+          for (var k = 0; k < order.length; k++) {
+            var idx = order[k];
+            var mirror = MIRRORS[idx];
+            if (fileDetail) fileDetail.textContent = rel + " (" + mirror.name + ")";
+            try {
+              var res = await fetchWithTimeout(mirror.base + rel, init, timeoutMs);
+              if (!res || !res.ok) {
+                var code = res ? res.status : 0;
+                if (code === 403 || code === 429 || code >= 500 || code === 0) markBad(idx, code);
+                lastErr = new Error("HTTP " + code + " for " + rel + " (" + mirror.name + ")");
+                continue;
+              }
+              markGood(idx);
+
+              var contentLength = parseInt(res.headers.get("content-length") || "0", 10) || 0;
+              if (!res.body || !res.body.getReader) {
+                var buf = await res.arrayBuffer();
+                recordChunkProgress(trackKey || rel, buf.byteLength, contentLength || buf.byteLength);
+                return new Response(buf, { status: res.status, statusText: res.statusText, headers: res.headers });
+              }
+
+              var reader = res.body.getReader();
+              var chunks = [];
+              var received = 0;
+              while (true) {
+                var step = await reader.read();
+                if (step.done) break;
+                chunks.push(step.value);
+                received += step.value.byteLength;
+                recordChunkProgress(trackKey || rel, received, contentLength);
+              }
+              recordChunkProgress(trackKey || rel, received, received);
+              var assembled = new Blob(chunks, { type: res.headers.get("content-type") || "application/octet-stream" });
+              return new Response(assembled, { status: res.status, statusText: res.statusText, headers: res.headers });
+            } catch (err) {
+              markBad(idx, 0);
+              lastErr = err;
+            }
+          }
+          throw lastErr || new Error("Failed to fetch " + rel);
+        }
+
+        function formatPart(rel, idx) {
+          return rel + ".part" + String(idx).padStart(4, "0");
+        }
+
+        async function stitchParts(rel) {
+          if (stitchedCache.has(rel)) return stitchedCache.get(rel);
+          var promise = (async function () {
+            var buffers = [];
+            var knownCount = KNOWN_PART_COUNTS[rel];
+            if (stageLabel) stageLabel.textContent = "Stitching chunks: " + rel;
+            if (knownCount) {
+              for (var i = 1; i <= knownCount; i++) {
+                var partRel = formatPart(rel, i);
+                var res = await fetchMirrorStream(partRel, undefined, partRel);
+                buffers.push(await res.arrayBuffer());
+              }
+            } else {
+              var idx = 1;
+              while (true) {
+                var partRelDyn = formatPart(rel, idx);
+                try {
+                  var partRes = await fetchMirrorStream(partRelDyn, undefined, partRelDyn);
+                  buffers.push(await partRes.arrayBuffer());
+                  idx++;
+                } catch (e) {
+                  if (idx === 1) throw e;
+                  break;
+                }
+              }
+            }
+            return new Blob(buffers, { type: "application/octet-stream" });
+          })();
+          stitchedCache.set(rel, promise);
+          return promise;
+        }
+
+        window.fetch = async function (input, init) {
+          var raw = typeof input === "string" ? input : (input && input.url ? input.url : "");
+          var rel = toRelPath(raw);
+          if (!rel) return nativeFetch(input, init);
+
+          if (KNOWN_PART_COUNTS[rel] && !/\.part\d{4}$/i.test(rel)) {
+            var stitchedBlob = await stitchParts(rel);
+            return new Response(stitchedBlob, {
+              status: 200,
+              headers: { "Content-Type": "application/octet-stream" }
+            });
+          }
+
+          try {
+            return await fetchMirrorStream(rel, init, rel);
+          } catch (directErr) {
+            if (/\.part\d{4}$/i.test(rel)) throw directErr;
+            var fallbackBlob = await stitchParts(rel);
+            return new Response(fallbackBlob, {
+              status: 200,
+              headers: { "Content-Type": "application/octet-stream" }
+            });
+          }
+        };
+
+        var OrigXHR = window.XMLHttpRequest;
+        if (OrigXHR && OrigXHR.prototype) {
+          var origOpen = OrigXHR.prototype.open;
+          var origSend = OrigXHR.prototype.send;
+
+          OrigXHR.prototype.open = function (method, url) {
+            var order = orderedMirrors();
+            this.__psMethod = method;
+            this.__psArgs = Array.prototype.slice.call(arguments, 2);
+            this.__psRel = typeof url === "string" ? toRelPath(url) : null;
+            this.__psOrder = order;
+            this.__psOrderPos = 0;
+            this.__psRetrying = false;
+            this.__psStitchTried = false;
+            if (this.__psRel) {
+              arguments[1] = MIRRORS[order[0]].base + this.__psRel;
+            }
+            return origOpen.apply(this, arguments);
+          };
+
+          OrigXHR.prototype.send = function (body) {
+            var xhr = this;
+            xhr.__psBody = body;
+            if (xhr.__psRel && !xhr.__psHooked) {
+              xhr.__psHooked = true;
+              xhr.addEventListener("progress", function (ev) {
+                if (ev.lengthComputable) recordChunkProgress(xhr.__psRel, ev.loaded, ev.total);
+                else if (ev.loaded) recordChunkProgress(xhr.__psRel, ev.loaded, 0);
+              });
+              xhr.addEventListener("loadend", function () {
+                if (xhr.readyState !== 4) return;
+                var failed = xhr.status === 0 || xhr.status === 403 || xhr.status === 404 || xhr.status >= 500;
+                if (!failed) {
+                  markGood(xhr.__psOrder[xhr.__psOrderPos] || 0);
+                  return;
+                }
+                markBad(xhr.__psOrder[xhr.__psOrderPos] || 0, xhr.status);
+
+                if (!xhr.__psRetrying && xhr.__psOrderPos + 1 < xhr.__psOrder.length) {
+                  xhr.__psRetrying = true;
+                  xhr.__psOrderPos++;
+                  var nextUrl = MIRRORS[xhr.__psOrder[xhr.__psOrderPos]].base + xhr.__psRel;
+                  var rt = xhr.responseType;
+                  origOpen.apply(xhr, [xhr.__psMethod, nextUrl].concat(xhr.__psArgs || []));
+                  if (rt) {
+                    try { xhr.responseType = rt; } catch (e) {}
+                  }
+                  xhr.__psRetrying = false;
+                  origSend.call(xhr, xhr.__psBody);
+                  return;
+                }
+
+                if (!xhr.__psStitchTried && !/\.part\d{4}$/i.test(xhr.__psRel)) {
+                  xhr.__psStitchTried = true;
+                  var rt2 = xhr.responseType;
+                  stitchParts(xhr.__psRel).then(function (blob) {
+                    var blobUrl = URL.createObjectURL(blob);
+                    var proxy = new OrigXHR();
+                    proxy.open(xhr.__psMethod || "GET", blobUrl, true);
+                    if (rt2) {
+                      try { proxy.responseType = rt2; } catch (e) {}
+                    }
+                    proxy.onload = function () {
+                      try { URL.revokeObjectURL(blobUrl); } catch (e) {}
+                      try {
+                        Object.defineProperty(xhr, "readyState", { value: 4, configurable: true });
+                        Object.defineProperty(xhr, "status", { value: 200, configurable: true });
+                        Object.defineProperty(xhr, "response", { value: proxy.response, configurable: true });
+                        if (proxy.responseType === "" || proxy.responseType === "text") {
+                          Object.defineProperty(xhr, "responseText", { value: proxy.responseText, configurable: true });
+                        }
+                      } catch (e) {}
+                      var ev = new Event("load");
+                      if (typeof xhr.onreadystatechange === "function") xhr.onreadystatechange(ev);
+                      if (typeof xhr.onload === "function") xhr.onload(ev);
+                      xhr.dispatchEvent(new Event("readystatechange"));
+                      xhr.dispatchEvent(ev);
+                      xhr.dispatchEvent(new Event("loadend"));
+                    };
+                    proxy.onerror = function (err) {
+                      try { URL.revokeObjectURL(blobUrl); } catch (e) {}
+                      if (typeof xhr.onerror === "function") xhr.onerror(err);
+                      xhr.dispatchEvent(new Event("error"));
+                    };
+                    proxy.send();
+                  }).catch(function (err) {
+                    console.error("[ProbablyStolen] Chunk stitch failed:", xhr.__psRel, err);
+                  });
+                }
+              });
+            }
+            return origSend.call(this, body);
+          };
+        }
+
+        // Global AudioContext unlock helper
+        var audioCtxs = [];
+        var OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (OrigAudioCtx) {
+          var PatchedAudioCtx = function (opts) {
+            var ctx = new OrigAudioCtx(opts);
+            audioCtxs.push(ctx);
+            return ctx;
+          };
+          PatchedAudioCtx.prototype = OrigAudioCtx.prototype;
+          window.AudioContext = PatchedAudioCtx;
+          if (window.webkitAudioContext) window.webkitAudioContext = PatchedAudioCtx;
+        }
+
+        var MAX_DPR = 1.25;
+        var canvas = document.querySelector("#unity-canvas");
+        var loadingBar = document.querySelector("#unity-loading-bar");
+        var warningBanner = document.querySelector("#unity-warning");
+        var startOverlay = document.querySelector("#unity-start");
+        var startButton = document.querySelector("#unity-start-button");
+
+        function unityShowBanner(msg, type) {
+          function updateBannerVisibility() {
+            warningBanner.style.display = warningBanner.children.length ? "block" : "none";
+          }
+          var div = document.createElement("div");
+          div.innerHTML = msg;
+          warningBanner.appendChild(div);
+          if (type === "error") div.style.cssText = "background:#dc2626;color:#fff;padding:10px 14px;border-radius:6px;margin-top:6px;";
+          else {
+            if (type === "warning") div.style.cssText = "background:#f59e0b;color:#111;padding:8px 12px;border-radius:6px;margin-top:6px;";
+            setTimeout(function () {
+              if (div.parentNode) warningBanner.removeChild(div);
+              updateBannerVisibility();
+            }, 5000);
+          }
+          updateBannerVisibility();
+        }
+
+        var baseUrl = MIRRORS[0].base.replace(/\/+$/, "");
+        var buildUrl = baseUrl + "/Build";
+        var loaderUrl = buildUrl + "/WebGLBuild.loader.js";
+
+        var config = {
+          arguments: [],
+          dataUrl: buildUrl + "/WebGLBuild.data.unityweb",
+          frameworkUrl: buildUrl + "/WebGLBuild.framework.js.unityweb",
+          codeUrl: buildUrl + "/WebGLBuild.wasm.unityweb",
+          streamingAssetsUrl: baseUrl + "/StreamingAssets",
+          companyName: "Questing Goose Studio",
+          productName: "Probably Stolen",
+          productVersion: "0.46D",
+          showBanner: unityShowBanner,
+          devicePixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
+          autoSyncPersistentDataPath: true
+        };
+
+        var script = document.createElement("script");
+        script.src = loaderUrl;
+        script.onload = function () {
+          createUnityInstance(canvas, config, function (progress) {
+            tracker.unityProgress = Math.max(tracker.unityProgress, Number(progress) || 0);
+            if (stageLabel) stageLabel.textContent = "Initializing Unity runtime...";
+            renderLoaderUI();
+          }).then(function (unityInstance) {
+            window.unityInstance = unityInstance;
+            tracker.completed = true;
+            if (progressBarFull) progressBarFull.style.width = "100%";
+            if (pctText) pctText.textContent = "100%";
+            loadingBar.style.display = "none";
+            startOverlay.hidden = false;
+            startButton.focus();
+            startButton.addEventListener("click", function () {
+              startOverlay.hidden = true;
+              canvas.focus();
+              audioCtxs.forEach(function (c) {
+                if (c && c.state === "suspended" && c.resume) c.resume().catch(function () {});
+              });
+              try {
+                unityInstance.SendMessage("WebGLBootstrap", "OnAudioUnlocked");
+              } catch (e) {
+                console.warn("WebGLBootstrap not ready:", e);
+              }
+            });
+          }).catch(function (message) {
+            unityShowBanner(String(message), "error");
+          });
+        };
+        script.onerror = function () {
+          unityShowBanner("Failed to load " + loaderUrl + " across all mirrors.", "error");
+        };
+        document.body.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>
