@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+    <title>Probably Stolen</title>
+    <link rel="stylesheet" href="TemplateData/style.css">
+  </head>
+  <body>
+    <!-- RipKit WebGL template: full-window canvas, a plain loading bar, a click-to-start overlay (browsers
+         block audio until the page is clicked) and a render-resolution cap for high-DPI screens. -->
+    <div id="unity-container">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-title">Probably Stolen</div>
+        <div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div>
+        <div id="unity-credit">Port by Larpman · <a href="https://wasm.rip" target="_blank">wasm.rip</a></div>
+      </div>
+      <div id="unity-start" hidden>
+        <button id="unity-start-button">Click to start</button>
+        <div id="unity-start-credit">Port by Larpman · <a href="https://wasm.rip" target="_blank">wasm.rip</a></div>
+      </div>
+      <div id="unity-warning"> </div>
+    </div>
+    <script>
+      var MAX_DPR = 1.25;
+      var container = document.querySelector("#unity-container");
+      var canvas = document.querySelector("#unity-canvas");
+      var loadingBar = document.querySelector("#unity-loading-bar");
+      var progressBarFull = document.querySelector("#unity-progress-bar-full");
+      var warningBanner = document.querySelector("#unity-warning");
+      var startOverlay = document.querySelector("#unity-start");
+      var startButton = document.querySelector("#unity-start-button");
+
+      // Shows a temporary message banner/ribbon for a few seconds, or a permanent error message on top of the
+      // canvas if type=='error'.
+      function unityShowBanner(msg, type) {
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/WebGLBuild.loader.js";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/WebGLBuild.data.unityweb",
+        frameworkUrl: buildUrl + "/WebGLBuild.framework.js.unityweb",
+        codeUrl: buildUrl + "/WebGLBuild.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Questing Goose Studio",
+        productName: "Probably Stolen",
+        productVersion: "0.46D",
+        showBanner: unityShowBanner,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
+      };
+      // Let the engine keep Application.persistentDataPath mirrored into IndexedDB on its own.
+      config.autoSyncPersistentDataPath = true;
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          progressBarFull.style.width = 100 * progress + "%";
+        }).then((unityInstance) => {
+          window.unityInstance = unityInstance;
+          loadingBar.style.display = "none";
+          startOverlay.hidden = false;
+          startButton.focus();
+          startButton.addEventListener("click", function () {
+            startOverlay.hidden = true;
+            canvas.focus();
+            // The click itself is the user gesture that lets the browser start audio; the message
+            // also unpauses the AudioListener and flushes the save folder once.
+            try {
+              unityInstance.SendMessage("WebGLBootstrap", "OnAudioUnlocked");
+            } catch (e) {
+              console.warn("WebGLBootstrap not ready:", e);
+            }
+          });
+        }).catch((message) => {
+          alert(message);
+        });
+      };
+
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
